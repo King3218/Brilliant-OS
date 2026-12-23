@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#10101b">
+    <meta name="theme-color" content="#111522">
     <meta
       name="description"
-      content="The home of Brilliant OS — explore the project and its source on GitHub."
+      content="Brilliant OS — a bright, interactive desktop experience in your browser."
     >
     <title>Brilliant OS</title>
     <style>
@@ -17,8 +17,13 @@
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-        background: #10101b;
-        color: #f7f5ff;
+        color: #f7f8ff;
+        background: #111522;
+        --accent: #9a7bff;
+        --accent-bright: #c3aeff;
+        --panel: rgb(21 26 42 / 88%);
+        --line: rgb(255 255 255 / 13%);
+        --muted: #a7aec4;
       }
 
       * {
@@ -29,172 +34,834 @@
         min-width: 320px;
         min-height: 100vh;
         margin: 0;
-        background:
-          radial-gradient(ellipse at 50% 25%, rgb(119 79 255 / 19%), transparent 48%),
-          #10101b;
+        overflow: hidden;
       }
 
-      a {
+      button,
+      input {
         color: inherit;
+        font: inherit;
       }
 
-      .page {
+      button {
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #e0d5ff;
+        outline-offset: 3px;
+      }
+
+      .icon-definitions {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+
+      .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.7;
+      }
+
+      .desktop {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        min-height: 420px;
+        overflow: hidden;
+        isolation: isolate;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(116 95 255 / 49%), transparent 29%),
+          radial-gradient(ellipse at 24% 85%, rgb(48 169 195 / 27%), transparent 37%),
+          linear-gradient(135deg, #151d36 0%, #27204e 49%, #151b30 100%);
+        transition: background 250ms ease;
+      }
+
+      .desktop[data-wallpaper="dawn"] {
+        background:
+          radial-gradient(ellipse at 70% 22%, rgb(255 170 140 / 48%), transparent 31%),
+          radial-gradient(ellipse at 25% 80%, rgb(248 111 176 / 28%), transparent 37%),
+          linear-gradient(135deg, #34214b 0%, #563453 48%, #1d2846 100%);
+      }
+
+      .desktop[data-wallpaper="forest"] {
+        background:
+          radial-gradient(ellipse at 72% 25%, rgb(99 207 174 / 36%), transparent 30%),
+          radial-gradient(ellipse at 19% 84%, rgb(72 125 202 / 30%), transparent 38%),
+          linear-gradient(135deg, #132d35 0%, #1d3c4a 47%, #192537 100%);
+      }
+
+      .desktop::before,
+      .desktop::after {
+        position: absolute;
+        z-index: -1;
+        border: 1px solid rgb(255 255 255 / 7%);
+        border-radius: 50%;
+        content: "";
+        pointer-events: none;
+      }
+
+      .desktop::before {
+        width: min(72vw, 820px);
+        aspect-ratio: 1;
+        top: 8%;
+        right: -15%;
+        box-shadow: 0 0 0 44px rgb(255 255 255 / 2%), 0 0 0 96px rgb(255 255 255 / 1%);
+      }
+
+      .desktop::after {
+        width: min(46vw, 560px);
+        aspect-ratio: 1;
+        bottom: -34%;
+        left: -12%;
+        box-shadow: 0 0 0 32px rgb(255 255 255 / 2%), 0 0 0 70px rgb(255 255 255 / 1%);
+      }
+
+      .topbar {
+        position: absolute;
+        z-index: 4;
+        inset: 0 0 auto;
         display: flex;
-        min-height: 100vh;
-        flex-direction: column;
+        height: 42px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 1.1rem;
+        border-bottom: 1px solid rgb(255 255 255 / 9%);
+        background: rgb(12 15 26 / 30%);
+        backdrop-filter: blur(20px);
+        color: #f6f4ff;
+        font-size: 0.78rem;
       }
 
-      header,
-      footer {
-        width: min(100% - 3rem, 1100px);
-        margin-inline: auto;
-      }
-
-      header {
+      .topbar-brand,
+      .topbar-status {
         display: flex;
-        min-height: 88px;
+        align-items: center;
+        gap: 0.7rem;
+      }
+
+      .brand-symbol {
+        color: #d3c6ff;
+      }
+
+      .topbar-clock {
+        color: #d6d8e6;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .workspace {
+        position: absolute;
+        inset: 42px 0 72px;
+      }
+
+      .desktop-icons {
+        display: grid;
+        width: 94px;
+        gap: 0.5rem;
+        padding: 1rem 0.65rem;
+      }
+
+      .desktop-icon {
+        display: grid;
+        min-height: 83px;
+        justify-items: center;
+        align-content: center;
+        gap: 0.45rem;
+        padding: 0.45rem 0.2rem;
+        border: 1px solid transparent;
+        border-radius: 0.8rem;
+        background: transparent;
+        color: #fff;
+        text-align: center;
+        text-shadow: 0 1px 5px rgb(0 0 0 / 55%);
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+
+      .desktop-icon:hover,
+      .desktop-icon:focus-visible {
+        border-color: rgb(255 255 255 / 22%);
+        background: rgb(255 255 255 / 12%);
+      }
+
+      .desktop-icon .icon {
+        width: 2rem;
+        height: 2rem;
+        filter: drop-shadow(0 5px 8px rgb(0 0 0 / 25%));
+      }
+
+      .desktop-icon span {
+        max-width: 82px;
+        font-size: 0.7rem;
+        line-height: 1.2;
+      }
+
+      .window {
+        position: absolute;
+        z-index: 2;
+        overflow: hidden;
+        border: 1px solid rgb(255 255 255 / 17%);
+        border-radius: 1rem;
+        background: var(--panel);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 15%);
+        backdrop-filter: blur(28px);
+        animation: window-in 180ms ease-out both;
+      }
+
+      .welcome-window,
+      .app-window {
+        top: 48%;
+        left: 50%;
+        width: min(560px, calc(100vw - 130px));
+        max-height: calc(100% - 2rem);
+        transform: translate(-50%, -50%);
+      }
+
+      .app-window {
+        z-index: 3;
+        width: min(660px, calc(100vw - 130px));
+      }
+
+      .window[hidden],
+      .start-menu[hidden],
+      .toast[hidden] {
+        display: none;
+      }
+
+      @keyframes window-in {
+        from {
+          opacity: 0;
+          scale: 0.98;
+        }
+
+        to {
+          opacity: 1;
+          scale: 1;
+        }
+      }
+
+      .window-bar {
+        display: flex;
+        min-height: 46px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0.75rem 0.5rem 1rem;
+        border-bottom: 1px solid var(--line);
+        cursor: grab;
+        user-select: none;
+      }
+
+      .window-bar:active {
+        cursor: grabbing;
+      }
+
+      .window-title {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: 0.82rem;
+        font-weight: 650;
+      }
+
+      .window-title .icon {
+        color: var(--accent-bright);
+      }
+
+      .window-controls {
+        display: flex;
+        gap: 0.3rem;
+      }
+
+      .window-control {
+        display: grid;
+        width: 1.85rem;
+        height: 1.85rem;
+        place-items: center;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: #d8d9e7;
+      }
+
+      .window-control:hover {
+        background: rgb(255 255 255 / 12%);
+      }
+
+      .window-control.close:hover {
+        background: #bd4d65;
+        color: white;
+      }
+
+      .window-control .icon {
+        width: 0.9rem;
+        height: 0.9rem;
+      }
+
+      .welcome-content {
+        padding: clamp(1.4rem, 4vw, 2.5rem);
+      }
+
+      .welcome-emblem {
+        display: grid;
+        width: 3.6rem;
+        height: 3.6rem;
+        place-items: center;
+        margin-bottom: 1.3rem;
+        border: 1px solid rgb(255 255 255 / 20%);
+        border-radius: 1.15rem;
+        background: linear-gradient(145deg, #b49bff, #7350dc);
+        box-shadow: 0 12px 30px rgb(117 80 220 / 28%);
+      }
+
+      .welcome-emblem .icon {
+        width: 1.8rem;
+        height: 1.8rem;
+        color: white;
+      }
+
+      .welcome-kicker {
+        margin: 0 0 0.45rem;
+        color: var(--accent-bright);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      .welcome-content h1 {
+        margin-bottom: 0.7rem;
+        font-size: clamp(1.8rem, 5vw, 2.5rem);
+        letter-spacing: -0.05em;
+      }
+
+      .welcome-copy {
+        max-width: 430px;
+        margin-bottom: 1.6rem;
+        color: #c4c8d8;
+        font-size: 0.95rem;
+        line-height: 1.65;
+      }
+
+      .welcome-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.7rem;
+      }
+
+      .action-button,
+      .quiet-button {
+        display: inline-flex;
+        min-height: 2.65rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        padding: 0.65rem 1rem;
+        border: 1px solid transparent;
+        border-radius: 0.7rem;
+        font-size: 0.84rem;
+        font-weight: 650;
+        text-decoration: none;
+        transition: background 130ms ease, transform 130ms ease;
+      }
+
+      .action-button {
+        background: #9474f5;
+        color: #fff;
+      }
+
+      .action-button:hover {
+        transform: translateY(-1px);
+        background: #a88dff;
+      }
+
+      .quiet-button {
+        border-color: var(--line);
+        background: rgb(255 255 255 / 5%);
+        color: #e2e4ef;
+      }
+
+      .quiet-button:hover {
+        background: rgb(255 255 255 / 10%);
+      }
+
+      .action-button .icon,
+      .quiet-button .icon {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      .app-content {
+        max-height: min(58vh, 480px);
+        overflow: auto;
+        padding: 1.25rem;
+      }
+
+      .app-content h2 {
+        margin-bottom: 0.35rem;
+        font-size: 1.1rem;
+        letter-spacing: -0.02em;
+      }
+
+      .app-description {
+        margin-bottom: 1rem;
+        color: var(--muted);
+        font-size: 0.83rem;
+        line-height: 1.5;
+      }
+
+      .file-list,
+      .app-list {
+        display: grid;
+        gap: 0.45rem;
+      }
+
+      .file-row,
+      .app-row {
+        display: flex;
+        min-height: 3.3rem;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid rgb(255 255 255 / 8%);
+        border-radius: 0.7rem;
+        background: rgb(255 255 255 / 4%);
+      }
+
+      .file-row .icon,
+      .app-row .icon {
+        color: var(--accent-bright);
+      }
+
+      .file-row strong,
+      .app-row strong {
+        display: block;
+        font-size: 0.82rem;
+      }
+
+      .file-row small,
+      .app-row small {
+        display: block;
+        margin-top: 0.18rem;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+
+      .browser-address {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 1rem;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        background: rgb(0 0 0 / 16%);
+        color: #d3d7e8;
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+      }
+
+      .browser-address .icon {
+        width: 1rem;
+        height: 1rem;
+        color: #9ee0be;
+      }
+
+      .settings-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+
+      .wallpaper-choice {
+        display: flex;
+        min-width: 112px;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        background: rgb(255 255 255 / 5%);
+        color: #e2e4ef;
+        font-size: 0.78rem;
+      }
+
+      .wallpaper-choice:hover,
+      .wallpaper-choice[aria-pressed="true"] {
+        border-color: rgb(195 174 255 / 75%);
+        background: rgb(154 123 255 / 15%);
+      }
+
+      .swatch {
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #8b73fb, #44c0c6);
+      }
+
+      .swatch.dawn {
+        background: linear-gradient(135deg, #ffae8e, #b35ba3);
+      }
+
+      .swatch.forest {
+        background: linear-gradient(135deg, #73d5ad, #4379cb);
+      }
+
+      .start-menu {
+        position: absolute;
+        z-index: 6;
+        bottom: 82px;
+        left: 1rem;
+        width: min(360px, calc(100vw - 2rem));
+        padding: 1rem;
+        border: 1px solid rgb(255 255 255 / 17%);
+        border-radius: 1rem;
+        background: rgb(18 22 36 / 94%);
+        box-shadow: 0 20px 70px rgb(0 0 0 / 40%);
+        backdrop-filter: blur(28px);
+        animation: window-in 150ms ease-out both;
+      }
+
+      .start-menu-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin-bottom: 0.9rem;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .start-menu-heading .icon {
+        color: var(--accent-bright);
+      }
+
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-bottom: 0.85rem;
+        padding: 0.6rem 0.7rem;
+        border: 1px solid rgb(255 255 255 / 14%);
+        border-radius: 0.65rem;
+        background: rgb(255 255 255 / 6%);
+      }
+
+      .search-box .icon {
+        width: 1rem;
+        height: 1rem;
+        color: #adb4cb;
+      }
+
+      .search-box input {
+        width: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 0.78rem;
+      }
+
+      .search-box input::placeholder {
+        color: #9da4ba;
+      }
+
+      .start-apps {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem;
+      }
+
+      .start-app {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.6rem;
+        border: 0;
+        border-radius: 0.6rem;
+        background: transparent;
+        color: #e9eaf4;
+        font-size: 0.78rem;
+        text-align: left;
+      }
+
+      .start-app:hover {
+        background: rgb(255 255 255 / 9%);
+      }
+
+      .start-app .icon {
+        width: 1.1rem;
+        height: 1.1rem;
+        color: var(--accent-bright);
+      }
+
+      .start-menu-footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.8rem;
+        padding-top: 0.8rem;
+        border-top: 1px solid var(--line);
+      }
+
+      .start-menu-footer .quiet-button {
+        min-height: 2.2rem;
+        padding: 0.45rem 0.65rem;
+        font-size: 0.73rem;
+      }
+
+      .taskbar {
+        position: absolute;
+        z-index: 5;
+        inset: auto 0 0;
+        display: flex;
+        min-height: 62px;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem 1rem;
+        border-top: 1px solid rgb(255 255 255 / 15%);
+        background: rgb(16 19 31 / 72%);
+        backdrop-filter: blur(28px);
+      }
+
+      .taskbar-inner {
+        display: flex;
+        width: 100%;
         align-items: center;
         justify-content: space-between;
       }
 
-      .brand {
-        display: inline-flex;
+      .taskbar-apps,
+      .taskbar-tray {
+        display: flex;
         align-items: center;
-        gap: 0.75rem;
-        font-size: 1rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        text-decoration: none;
+        gap: 0.35rem;
       }
 
-      .brand-mark {
+      .taskbar-apps {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .taskbar-button {
+        position: relative;
         display: grid;
-        width: 2rem;
-        aspect-ratio: 1;
+        width: 2.8rem;
+        height: 2.8rem;
         place-items: center;
-        border: 1px solid rgb(255 255 255 / 20%);
-        border-radius: 0.7rem;
-        background: linear-gradient(145deg, #a88aff, #7048e8);
-        box-shadow: 0 0 24px rgb(137 98 255 / 35%);
-        color: white;
-        font-size: 1.1rem;
+        border: 1px solid transparent;
+        border-radius: 0.75rem;
+        background: transparent;
+        color: #ecedfa;
+        transition: background 120ms ease, transform 120ms ease;
       }
 
-      .repo-link {
-        color: #c6c1d8;
-        font-size: 0.9rem;
-        text-decoration-color: rgb(198 193 216 / 45%);
-        text-underline-offset: 0.3em;
+      .taskbar-button:hover {
+        transform: translateY(-2px);
+        background: rgb(255 255 255 / 11%);
       }
 
-      .repo-link:hover,
-      .repo-link:focus-visible {
-        color: white;
+      .taskbar-button.active {
+        background: rgb(255 255 255 / 12%);
       }
 
-      main {
-        display: grid;
-        flex: 1;
-        place-items: center;
-        padding: 5rem 1.5rem 7rem;
-        text-align: center;
-      }
-
-      .hero {
-        width: min(100%, 740px);
-      }
-
-      .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        margin: 0 0 1.5rem;
-        color: #c5b5ff;
-        font-size: 0.78rem;
-        font-weight: 650;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
-
-      .eyebrow::before {
-        width: 0.45rem;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: #a88aff;
-        box-shadow: 0 0 12px #a88aff;
+      .taskbar-button.active::after {
+        position: absolute;
+        right: 0.75rem;
+        bottom: 0.2rem;
+        left: 0.75rem;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent-bright);
         content: "";
       }
 
-      h1 {
-        margin: 0;
-        font-size: clamp(3.5rem, 11vw, 7rem);
-        font-weight: 760;
-        letter-spacing: -0.075em;
-        line-height: 0.98;
+      .taskbar-button .icon {
+        width: 1.35rem;
+        height: 1.35rem;
       }
 
-      .intro {
-        max-width: 540px;
-        margin: 1.7rem auto 0;
-        color: #b7b3c8;
-        font-size: clamp(1.05rem, 2.5vw, 1.25rem);
-        line-height: 1.7;
+      .start-button {
+        background: rgb(154 123 255 / 17%);
+        color: #d9cdff;
       }
 
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.85rem;
-        margin-top: 2.3rem;
+      .start-button .icon {
+        width: 1.5rem;
+        height: 1.5rem;
       }
 
-      .button {
-        display: inline-flex;
-        min-height: 3.1rem;
-        align-items: center;
-        justify-content: center;
-        padding: 0.75rem 1.25rem;
-        border: 1px solid rgb(255 255 255 / 14%);
+      .taskbar-separator {
+        width: 1px;
+        height: 1.7rem;
+        margin: 0 0.2rem;
+        background: rgb(255 255 255 / 15%);
+      }
+
+      .taskbar-tray {
+        margin-left: auto;
+        gap: 0.1rem;
+      }
+
+      .tray-button {
+        width: 2rem;
+        height: 2rem;
+      }
+
+      .tray-button .icon {
+        width: 1.05rem;
+        height: 1.05rem;
+      }
+
+      .clock-button {
+        display: grid;
+        min-width: 5rem;
+        justify-items: end;
+        gap: 0.12rem;
+        padding-inline: 0.4rem;
+        font-size: 0.68rem;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .clock-button span:last-child {
+        color: #c1c6d6;
+      }
+
+      .toast {
+        position: absolute;
+        z-index: 8;
+        right: 1rem;
+        bottom: 82px;
+        max-width: min(340px, calc(100vw - 2rem));
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--line);
         border-radius: 0.8rem;
-        background: #835cf5;
-        color: white;
-        font-size: 0.95rem;
-        font-weight: 650;
-        text-decoration: none;
-        transition: background 150ms ease, transform 150ms ease;
+        background: rgb(18 22 36 / 94%);
+        box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+        color: #e9eaf4;
+        font-size: 0.8rem;
       }
 
-      .button:hover {
-        transform: translateY(-2px);
-        background: #9675ff;
+      .mobile-hint {
+        display: none;
       }
 
-      .button:focus-visible,
-      .repo-link:focus-visible,
-      .brand:focus-visible {
-        outline: 3px solid #c5b5ff;
-        outline-offset: 4px;
+      @media (max-width: 640px) {
+        .topbar {
+          padding-inline: 0.8rem;
+        }
+
+        .topbar-status {
+          gap: 0.45rem;
+        }
+
+        .workspace {
+          bottom: 66px;
+        }
+
+        .desktop-icons {
+          width: 78px;
+          gap: 0.15rem;
+          padding: 0.7rem 0.35rem;
+        }
+
+        .desktop-icon {
+          min-height: 72px;
+        }
+
+        .desktop-icon .icon {
+          width: 1.7rem;
+          height: 1.7rem;
+        }
+
+        .desktop-icon span {
+          max-width: 72px;
+          font-size: 0.64rem;
+        }
+
+        .welcome-window,
+        .app-window {
+          top: 49%;
+          left: 50%;
+          width: calc(100vw - 96px);
+          max-height: calc(100% - 1rem);
+        }
+
+        .welcome-content {
+          padding: 1.15rem;
+        }
+
+        .welcome-emblem {
+          width: 2.9rem;
+          height: 2.9rem;
+          margin-bottom: 0.9rem;
+        }
+
+        .welcome-copy {
+          font-size: 0.84rem;
+        }
+
+        .taskbar {
+          min-height: 58px;
+          padding-inline: 0.55rem;
+        }
+
+        .taskbar-apps {
+          gap: 0;
+        }
+
+        .taskbar-button {
+          width: 2.45rem;
+          height: 2.45rem;
+        }
+
+        .taskbar-tray .tray-button:nth-child(-n + 2) {
+          display: none;
+        }
+
+        .clock-button {
+          min-width: 4.5rem;
+          font-size: 0.62rem;
+        }
+
+        .start-menu {
+          bottom: 68px;
+          left: 0.5rem;
+        }
+
+        .toast {
+          right: 0.5rem;
+          bottom: 68px;
+        }
       }
 
-      .button-secondary {
-        background: rgb(255 255 255 / 5%);
-        color: #e8e5f2;
-      }
+      @media (max-width: 400px) {
+        .topbar-clock {
+          display: none;
+        }
 
-      .button-secondary:hover {
-        background: rgb(255 255 255 / 10%);
-      }
+        .welcome-window,
+        .app-window {
+          left: 58%;
+          width: calc(100vw - 88px);
+        }
 
-      footer {
-        display: flex;
-        min-height: 72px;
-        align-items: center;
-        justify-content: center;
-        border-top: 1px solid rgb(255 255 255 / 9%);
-        color: #89869a;
-        font-size: 0.85rem;
-        text-align: center;
+        .taskbar-apps .taskbar-button[data-app="browser"] {
+          display: none;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -202,48 +869,509 @@
         *::before,
         *::after {
           scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
           transition-duration: 0.01ms !important;
         }
       }
     </style>
   </head>
   <body>
-    <div class="page">
-      <header>
-        <a class="brand" href="./" aria-label="Brilliant OS home">
-          <span class="brand-mark" aria-hidden="true">✦</span>
-          <span>Brilliant OS</span>
-        </a>
-        <a class="repo-link" href="https://github.com/King3218/Brilliant-OS">
-          View on GitHub
-        </a>
+    <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2Z" />
+        <path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24">
+        <path d="m3 10 9-7 9 7" />
+        <path d="M5 9v12h14V9M9 21v-7h6v7" />
+      </symbol>
+      <symbol id="i-computer" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="13" rx="2" />
+        <path d="M8 21h8m-4-4v4" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" />
+        <path d="M3 9h18" />
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z" transform="translate(-1 -1)" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z" />
+        <path d="M13 3v7h7m-11 4h6m-6 4h6" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.8" cy="10.8" r="6.8" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24">
+        <path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M12 20h.01" />
+      </symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24">
+        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" />
+      </symbol>
+      <symbol id="i-battery" viewBox="0 0 24 24">
+        <rect x="3" y="7" width="17" height="10" rx="2" />
+        <path d="M23 10v4M7 10v4m4-4v4m4-4v4" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m9 18 6-6-6-6" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol id="i-power" viewBox="0 0 24 24">
+        <path d="M12 2v10m6.4-6.4a9 9 0 1 1-12.8 0" />
+      </symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24">
+        <path d="M7 17 17 7M7 7h10v10" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 10h18" />
+      </symbol>
+    </svg>
+
+    <div class="desktop" id="desktop" data-wallpaper="aurora">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <svg class="icon brand-symbol"><use href="#i-spark" /></svg>
+          <strong>Brilliant OS</strong>
+          <span aria-hidden="true">·</span>
+          <span>Workspace</span>
+        </div>
+        <div class="topbar-status">
+          <svg class="icon" aria-label="Wi-Fi connected"><use href="#i-wifi" /></svg>
+          <svg class="icon" aria-label="Sound on"><use href="#i-volume" /></svg>
+          <span class="topbar-clock" id="topbarClock">--:--</span>
+        </div>
       </header>
 
-      <main>
-        <section class="hero" aria-labelledby="page-title">
-          <p class="eyebrow">The project starts here</p>
-          <h1 id="page-title">Brilliant OS</h1>
-          <p class="intro">
-            Welcome to the home of Brilliant OS. Explore the project, find its
-            source, and follow along as it grows.
-          </p>
-          <div class="actions">
-            <a class="button" href="https://github.com/King3218/Brilliant-OS">
-              Explore the project
-            </a>
-            <a
-              class="button button-secondary"
-              href="https://github.com/King3218/Brilliant-OS/issues"
-            >
-              See project updates
-            </a>
+      <main class="workspace" aria-label="Brilliant OS desktop">
+        <nav class="desktop-icons" aria-label="Desktop apps">
+          <button class="desktop-icon" data-app="computer" type="button">
+            <svg class="icon"><use href="#i-computer" /></svg>
+            <span>This PC</span>
+          </button>
+          <button class="desktop-icon" data-app="files" type="button">
+            <svg class="icon"><use href="#i-folder" /></svg>
+            <span>Files</span>
+          </button>
+          <button class="desktop-icon" data-app="browser" type="button">
+            <svg class="icon"><use href="#i-globe" /></svg>
+            <span>Browser</span>
+          </button>
+          <button class="desktop-icon" data-app="settings" type="button">
+            <svg class="icon"><use href="#i-settings" /></svg>
+            <span>Settings</span>
+          </button>
+          <button class="desktop-icon" data-app="recycle" type="button">
+            <svg class="icon"><use href="#i-trash" /></svg>
+            <span>Recycle Bin</span>
+          </button>
+        </nav>
+
+        <section
+          class="window welcome-window"
+          id="welcomeWindow"
+          role="dialog"
+          aria-labelledby="welcomeTitle"
+        >
+          <div class="window-bar">
+            <div class="window-title">
+              <svg class="icon"><use href="#i-spark" /></svg>
+              <span>Welcome</span>
+            </div>
+            <div class="window-controls">
+              <button class="window-control close" type="button" aria-label="Close welcome" data-close-welcome>
+                <svg class="icon"><use href="#i-close" /></svg>
+              </button>
+            </div>
           </div>
+          <div class="welcome-content">
+            <div class="welcome-emblem" aria-hidden="true">
+              <svg class="icon"><use href="#i-spark" /></svg>
+            </div>
+            <p class="welcome-kicker">Your desktop, reimagined</p>
+            <h1 id="welcomeTitle">Welcome to Brilliant OS</h1>
+            <p class="welcome-copy">
+              A bright new workspace, right in your browser. Open an icon,
+              explore the Start menu, or make yourself at home.
+            </p>
+            <div class="welcome-actions">
+              <button class="action-button" type="button" data-close-welcome>
+                Get started
+                <svg class="icon"><use href="#i-chevron" /></svg>
+              </button>
+              <button class="quiet-button" type="button" data-app="about">
+                About Brilliant OS
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="window app-window"
+          id="appWindow"
+          role="dialog"
+          aria-labelledby="appWindowTitle"
+          hidden
+        >
+          <div class="window-bar" id="appWindowBar">
+            <div class="window-title">
+              <svg class="icon" id="appWindowIcon"><use href="#i-folder" /></svg>
+              <span id="appWindowTitle">Files</span>
+            </div>
+            <div class="window-controls">
+              <button class="window-control" type="button" aria-label="Minimize window" id="minimizeWindow">
+                <svg class="icon"><use href="#i-minus" /></svg>
+              </button>
+              <button class="window-control close" type="button" aria-label="Close window" id="closeWindow">
+                <svg class="icon"><use href="#i-close" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="app-content" id="appContent"></div>
         </section>
       </main>
 
-      <footer>
-        <span>Brilliant OS · Published with GitHub Pages</span>
-      </footer>
+      <section class="start-menu" id="startMenu" aria-label="Start menu" hidden>
+        <div class="start-menu-heading">
+          <svg class="icon"><use href="#i-spark" /></svg>
+          <span>Brilliant OS</span>
+        </div>
+        <label class="search-box">
+          <svg class="icon"><use href="#i-search" /></svg>
+          <input id="appSearch" type="search" placeholder="Search apps" autocomplete="off">
+        </label>
+        <div class="start-apps" id="startApps">
+          <button class="start-app" type="button" data-app="computer" data-name="This PC">
+            <svg class="icon"><use href="#i-computer" /></svg><span>This PC</span>
+          </button>
+          <button class="start-app" type="button" data-app="files" data-name="Files">
+            <svg class="icon"><use href="#i-folder" /></svg><span>Files</span>
+          </button>
+          <button class="start-app" type="button" data-app="browser" data-name="Browser">
+            <svg class="icon"><use href="#i-globe" /></svg><span>Browser</span>
+          </button>
+          <button class="start-app" type="button" data-app="settings" data-name="Settings">
+            <svg class="icon"><use href="#i-settings" /></svg><span>Settings</span>
+          </button>
+          <button class="start-app" type="button" data-app="recycle" data-name="Recycle Bin">
+            <svg class="icon"><use href="#i-trash" /></svg><span>Recycle Bin</span>
+          </button>
+          <button class="start-app" type="button" data-app="about" data-name="Welcome">
+            <svg class="icon"><use href="#i-spark" /></svg><span>Welcome</span>
+          </button>
+        </div>
+        <div class="start-menu-footer">
+          <button class="quiet-button" type="button" data-app="about">
+            <svg class="icon"><use href="#i-home" /></svg>
+            Brilliant OS
+          </button>
+          <button class="quiet-button" type="button" id="powerButton" aria-label="Power">
+            <svg class="icon"><use href="#i-power" /></svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="taskbar" role="toolbar" aria-label="Taskbar">
+        <div class="taskbar-inner">
+          <div class="taskbar-apps">
+            <button class="taskbar-button start-button" id="startButton" type="button" aria-label="Open Start menu" aria-expanded="false">
+              <svg class="icon"><use href="#i-spark" /></svg>
+            </button>
+            <span class="taskbar-separator" aria-hidden="true"></span>
+            <button class="taskbar-button" type="button" data-app="files" aria-label="Open Files" title="Files">
+              <svg class="icon"><use href="#i-folder" /></svg>
+            </button>
+            <button class="taskbar-button" type="button" data-app="browser" aria-label="Open Browser" title="Browser">
+              <svg class="icon"><use href="#i-globe" /></svg>
+            </button>
+            <button class="taskbar-button" type="button" data-app="settings" aria-label="Open Settings" title="Settings">
+              <svg class="icon"><use href="#i-settings" /></svg>
+            </button>
+          </div>
+          <div class="taskbar-tray">
+            <button class="taskbar-button tray-button" type="button" aria-label="Wi-Fi connected" title="Connected">
+              <svg class="icon"><use href="#i-wifi" /></svg>
+            </button>
+            <button class="taskbar-button tray-button" type="button" aria-label="Sound on" title="Sound">
+              <svg class="icon"><use href="#i-volume" /></svg>
+            </button>
+            <button class="taskbar-button tray-button" type="button" aria-label="Battery status" title="Battery">
+              <svg class="icon"><use href="#i-battery" /></svg>
+            </button>
+            <button class="taskbar-button clock-button" id="clockButton" type="button" aria-label="Open calendar">
+              <span id="taskbarTime">--:--</span>
+              <span id="taskbarDate">---</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </div>
+
+    <template id="content-computer">
+      <h2>This PC</h2>
+      <p class="app-description">Your Brilliant OS workspace and project files.</p>
+      <div class="file-list">
+        <div class="file-row">
+          <svg class="icon"><use href="#i-folder" /></svg>
+          <div><strong>Brilliant OS</strong><small>Workspace</small></div>
+        </div>
+        <div class="file-row">
+          <svg class="icon"><use href="#i-file" /></svg>
+          <div><strong>index.html</strong><small>Brilliant OS desktop</small></div>
+        </div>
+      </div>
+    </template>
+
+    <template id="content-files">
+      <h2>Files</h2>
+      <p class="app-description">Your Brilliant OS project files.</p>
+      <div class="file-list">
+        <a class="file-row" href="https://github.com/King3218/Brilliant-OS">
+          <svg class="icon"><use href="#i-folder" /></svg>
+          <div><strong>Brilliant-OS</strong><small>Open the project repository</small></div>
+          <svg class="icon" style="margin-left:auto"><use href="#i-arrow-up-right" /></svg>
+        </a>
+        <a class="file-row" href="https://github.com/King3218/Brilliant-OS/blob/main/index.html">
+          <svg class="icon"><use href="#i-file" /></svg>
+          <div><strong>index.html</strong><small>The Brilliant OS desktop page</small></div>
+          <svg class="icon" style="margin-left:auto"><use href="#i-arrow-up-right" /></svg>
+        </a>
+      </div>
+    </template>
+
+    <template id="content-browser">
+      <h2>Browser</h2>
+      <p class="app-description">The Brilliant OS project is online.</p>
+      <div class="browser-address">
+        <svg class="icon"><use href="#i-check" /></svg>
+        <span>https://github.com/King3218/Brilliant-OS</span>
+      </div>
+      <a class="action-button" href="https://github.com/King3218/Brilliant-OS" target="_blank" rel="noopener noreferrer">
+        Open project in a new tab
+        <svg class="icon"><use href="#i-arrow-up-right" /></svg>
+      </a>
+    </template>
+
+    <template id="content-settings">
+      <h2>Personalization</h2>
+      <p class="app-description">Choose a desktop wallpaper for your workspace.</p>
+      <div class="settings-group">
+        <button class="wallpaper-choice" type="button" data-wallpaper-choice="aurora" aria-pressed="true">
+          <span class="swatch"></span>Aurora
+        </button>
+        <button class="wallpaper-choice" type="button" data-wallpaper-choice="dawn" aria-pressed="false">
+          <span class="swatch dawn"></span>Dawn
+        </button>
+        <button class="wallpaper-choice" type="button" data-wallpaper-choice="forest" aria-pressed="false">
+          <span class="swatch forest"></span>Forest
+        </button>
+      </div>
+    </template>
+
+    <template id="content-recycle">
+      <h2>Recycle Bin</h2>
+      <p class="app-description">The Recycle Bin is empty.</p>
+      <div class="file-row">
+        <svg class="icon"><use href="#i-trash" /></svg>
+        <div><strong>Nothing here</strong><small>Deleted items will appear here.</small></div>
+      </div>
+    </template>
+
+    <template id="content-about">
+      <h2>About Brilliant OS</h2>
+      <p class="app-description">
+        Brilliant OS is an interactive desktop experience built as a single
+        web page. Use the desktop icons and taskbar to explore.
+      </p>
+      <div class="file-row">
+        <svg class="icon"><use href="#i-spark" /></svg>
+        <div><strong>Brilliant OS</strong><small>Version 1.0 · Made for the web</small></div>
+      </div>
+    </template>
+
+    <script>
+      (() => {
+        const desktop = document.getElementById("desktop");
+        const welcomeWindow = document.getElementById("welcomeWindow");
+        const appWindow = document.getElementById("appWindow");
+        const appWindowTitle = document.getElementById("appWindowTitle");
+        const appWindowIcon = document.getElementById("appWindowIcon");
+        const appContent = document.getElementById("appContent");
+        const startMenu = document.getElementById("startMenu");
+        const startButton = document.getElementById("startButton");
+        const toast = document.getElementById("toast");
+        const apps = {
+          computer: { title: "This PC", icon: "computer" },
+          files: { title: "Files", icon: "folder" },
+          browser: { title: "Browser", icon: "globe" },
+          settings: { title: "Settings", icon: "settings" },
+          recycle: { title: "Recycle Bin", icon: "trash" },
+          about: { title: "About Brilliant OS", icon: "spark" },
+        };
+        let toastTimer;
+
+        function showToast(message) {
+          toast.textContent = message;
+          toast.hidden = false;
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toast.hidden = true;
+          }, 2600);
+        }
+
+        function updateTaskbar() {
+          const now = new Date();
+          const time = new Intl.DateTimeFormat([], {
+            hour: "numeric",
+            minute: "2-digit",
+          }).format(now);
+          const date = new Intl.DateTimeFormat([], {
+            month: "numeric",
+            day: "numeric",
+            year: "numeric",
+          }).format(now);
+          const fullDate = new Intl.DateTimeFormat([], {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          }).format(now);
+          document.getElementById("taskbarTime").textContent = time;
+          document.getElementById("taskbarDate").textContent = date;
+          document.getElementById("topbarClock").textContent = `${time} · ${fullDate}`;
+        }
+
+        function setStartMenu(open) {
+          startMenu.hidden = !open;
+          startButton.setAttribute("aria-expanded", String(open));
+          if (open) {
+            const search = document.getElementById("appSearch");
+            search.value = "";
+            filterApps("");
+            search.focus();
+          }
+        }
+
+        function filterApps(query) {
+          const normalized = query.trim().toLowerCase();
+          document.querySelectorAll(".start-app").forEach((button) => {
+            button.hidden = !button.dataset.name.toLowerCase().includes(normalized);
+          });
+        }
+
+        function closeAppWindow() {
+          appWindow.hidden = true;
+          document.querySelectorAll(".taskbar-button[data-app]").forEach((button) => {
+            button.classList.remove("active");
+          });
+        }
+
+        function openApp(name) {
+          const app = apps[name];
+          const template = document.getElementById(`content-${name}`);
+          if (!app || !template) return;
+
+          appWindowTitle.textContent = app.title;
+          appWindowIcon.innerHTML = `<use href="#i-${app.icon}"></use>`;
+          appContent.replaceChildren(template.content.cloneNode(true));
+          appWindow.hidden = false;
+          appWindow.style.left = "";
+          appWindow.style.top = "";
+          appWindow.style.transform = "";
+          appWindow.style.left = "50%";
+          appWindow.style.top = "48%";
+          appWindow.style.transform = "translate(-50%, -50%)";
+          setStartMenu(false);
+          document.querySelectorAll(".taskbar-button[data-app]").forEach((button) => {
+            button.classList.toggle("active", button.dataset.app === name);
+          });
+        }
+
+        document.querySelectorAll("[data-app]").forEach((button) => {
+          button.addEventListener("click", () => openApp(button.dataset.app));
+        });
+
+        document.querySelectorAll("[data-close-welcome]").forEach((button) => {
+          button.addEventListener("click", () => {
+            welcomeWindow.hidden = true;
+          });
+        });
+
+        startButton.addEventListener("click", () => {
+          setStartMenu(startMenu.hidden);
+        });
+
+        document.getElementById("appSearch").addEventListener("input", (event) => {
+          filterApps(event.target.value);
+        });
+
+        document.getElementById("closeWindow").addEventListener("click", closeAppWindow);
+        document.getElementById("minimizeWindow").addEventListener("click", closeAppWindow);
+
+        document.getElementById("appContent").addEventListener("click", (event) => {
+          const choice = event.target.closest("[data-wallpaper-choice]");
+          if (!choice) return;
+          const wallpaper = choice.dataset.wallpaperChoice;
+          desktop.dataset.wallpaper = wallpaper;
+          document.querySelectorAll("[data-wallpaper-choice]").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button === choice));
+          });
+        });
+
+        document.getElementById("powerButton").addEventListener("click", () => {
+          setStartMenu(false);
+          showToast("Brilliant OS is running in your browser.");
+        });
+
+        document.getElementById("clockButton").addEventListener("click", () => {
+          showToast(new Intl.DateTimeFormat([], {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          }).format(new Date()));
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            setStartMenu(false);
+            closeAppWindow();
+          }
+        });
+
+        document.addEventListener("click", (event) => {
+          if (
+            !startMenu.hidden &&
+            !startMenu.contains(event.target) &&
+            !startButton.contains(event.target)
+          ) {
+            setStartMenu(false);
+          }
+        });
+
+        updateTaskbar();
+        setInterval(updateTaskbar, 30_000);
+      })();
+    </script>
   </body>
 </html>
